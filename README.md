@@ -72,6 +72,42 @@ python3 -m http.server 8080
 
 > 注意：Service Worker（应用离线缓存）只在 http/https 环境下生效，直接双击打开时自动跳过，不影响其他功能。
 
+### 方式三：Docker 部署（推荐用于服务器 / 长期使用）
+
+```bash
+# 直接使用已发布的镜像
+docker run -d --name reviewnb -p 8080:80 --restart unless-stopped hahaguo/reviewnb:latest
+
+# 或使用 docker compose
+docker compose up -d
+```
+
+浏览器访问 `http://服务器IP:8080` 即可。镜像支持 amd64 和 arm64 双架构（NAS、树莓派、ARM 云服务器都能跑）。
+
+## 🐳 自动构建与镜像发布（GitHub Actions）
+
+推送到 `main` 分支或打 `v*` 标签时，GitHub Actions 会自动构建 Docker 镜像并发布：
+
+| 触发 | 生成的镜像标签 |
+|------|---------------|
+| 推送到 main 分支 | `main`、`latest` |
+| 打 `v1.2` 标签 | `v1.2` |
+
+镜像发布到两个仓库：
+
+- **Docker Hub**：`hahaguo/reviewnb`（需要配置 secrets，见下）
+- **GHCR**：`ghcr.io/hahaguo/reviewnb`（无需任何配置，自动推送；首次发布后默认为私有，可在 GitHub 仓库右侧 Packages 设置改为 public）
+
+### 首次启用 Docker Hub 发布（一次性配置）
+
+1. 打开 [hub.docker.com](https://hub.docker.com) → 右上角头像 → **Account Settings** → **Security** → **New Access Token**，创建一个 Read/Write 权限的令牌并复制
+2. 打开仓库 **Settings → Secrets and variables → Actions → New repository secret**，添加两个 secret：
+   - `DOCKER_HUB_USERNAME` = Docker Hub 用户名（如 `hahaguo`）
+   - `DOCKER_HUB_TOKEN` = 刚才创建的访问令牌
+3. 到仓库 **Actions** 页面，选择「Build and Push Docker Image」工作流，点击 **Run workflow** 手动触发一次即可发布
+
+> 未配置 secrets 时工作流不会失败，会自动降级为仅推送 GHCR，并在运行日志中给出提醒。
+
 ### 数据安全小结
 
 | 场景 | 说明 |
@@ -96,6 +132,11 @@ reviewnb/
 ├── icons/              # PWA 图标（SVG）
 ├── manifest.json       # PWA 清单（可安装到桌面）
 ├── service-worker.js   # 离线缓存
+├── Dockerfile          # nginx:alpine 静态站镜像（含健康检查）
+├── nginx.conf          # nginx 配置（gzip / 缓存策略 / 安全响应头）
+├── docker-compose.yml  # Docker Compose 本地运行配置
+├── .github/workflows/
+│   └── docker-image.yml # CI：自动构建并推送 Docker Hub / GHCR 镜像
 └── test/               # 测试
     ├── logic.test.js   # 核心逻辑单元测试
     └── e2e.sh          # 端到端 UI 测试（headless 浏览器）

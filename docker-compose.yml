@@ -1,0 +1,18 @@
+services:
+  reviewnb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hahaguo/reviewnb:latest
+    container_name: reviewnb
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

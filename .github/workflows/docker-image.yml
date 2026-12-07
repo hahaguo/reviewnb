@@ -1,0 +1,95 @@
+# 工作流名称
+name: Build and Push Docker Image
+
+# 触发条件：推送到 main 分支、打 v* 标签、手动触发（配置好 secrets 后可直接点 Run workflow 发布）
+on:
+  push:
+    branches: [ "main" ]
+    tags: [ "v*" ]   # 匹配 v1.0、v2.1.3 等标签格式
+  workflow_dispatch:
+
+# 定义任务
+jobs:
+  build-and-push:
+    # 运行环境（GitHub 提供的虚拟机）
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write   # 推送 GHCR 需要的权限
+      contents: read
+
+    steps:
+      # 步骤1：检出代码
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 步骤2：设置 Docker Buildx（支持多架构构建、构建缓存）
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 步骤3：确定镜像名与推送目标
+      #   - 配置了 DOCKER_HUB_USERNAME / DOCKER_HUB_TOKEN secrets → 同时推送 Docker Hub 和 GHCR
+      #   - 未配置 → 仅推送 GHCR（GITHUB_TOKEN 自动提供，无需任何配置），并在日志中提醒
+      - name: Resolve image names
+        id: images
+        env:
+          DOCKER_HUB_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
+          GH_OWNER: ${{ github.repository_owner }}
+        run: |
+          OWNER=$(echo "$GH_OWNER" | tr '[:upper:]' '[:lower:]')
+          GHCR_IMAGE="ghcr.io/${OWNER}/reviewnb"
+          if [ -n "$DOCKER_HUB_USER" ]; then
+            echo "::notice::将同时推送到 Docker Hub (${DOCKER_HUB_USER}/reviewnb) 和 ${GHCR_IMAGE}"
+            HAS_DH=true
+          else
+            echo "::warning::未配置 DOCKER_HUB_USERNAME / DOCKER_HUB_TOKEN secrets，本次仅推送到 GHCR (${GHCR_IMAGE})。在仓库 Settings → Secrets and variables → Actions 添加这两个 secret 后，即可自动发布 Docker Hub 镜像。"
+            HAS_DH=false
+          fi
+          {
+            echo "images<<IMAGES_EOF"
+            if [ "$HAS_DH" = "true" ]; then
+              echo "${DOCKER_HUB_USER}/reviewnb"
+            fi
+            echo "${GHCR_IMAGE}"
+            echo "IMAGES_EOF"
+            echo "has_dockerhub=${HAS_DH}"
+          } >> "$GITHUB_OUTPUT"
+
+      # 步骤4：登录 Docker Hub（仅在配置了 secrets 时执行）
+      - name: Login to Docker Hub
+        if: steps.images.outputs.has_dockerhub == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      # 步骤5：登录 GHCR（GitHub 自动生成令牌，无需配置）
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 步骤6：生成镜像标签
+      #   - 推送 main 分支 → main + latest
+      #   - 打 v1.2 标签  → v1.2
+      - name: Extract metadata for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.images.outputs.images }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      # 步骤7：构建并推送镜像（amd64 + arm64 双架构，可在树莓派/ARM 服务器/Apple Silicon 上运行）
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha       # 缓存构建层，加速后续构建
+          cache-to: type=gha,mode=max

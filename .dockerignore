@@ -1,0 +1,7 @@
+# 构建上下文排除项：缩小镜像构建传输体积
+.git
+.github
+.gstack
+test
+.DS_Store
+*.md
