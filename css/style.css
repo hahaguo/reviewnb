@@ -1407,3 +1407,51 @@ body::before {
     line-height: 1.6;
     font-weight: bold;
 }
+
+/* ============ 录入效率：标签行 + 语音按钮 ============ */
+.form-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.form-label-row .form-label { margin-bottom: 0; }
+
+.mic-btn {
+    border: 1.5px solid #a29bfe;
+    background: #f6f4ff;
+    color: #6c5ce7;
+    border-radius: 12px;
+    padding: 4px 12px;
+    font-size: 0.78em;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.mic-btn:hover { background: #ece8ff; transform: translateY(-1px); }
+.mic-btn:active { transform: scale(0.95); }
+
+.mic-btn.recording {
+    background: linear-gradient(135deg, #ff7675, #fab1a0);
+    border-color: transparent;
+    color: white;
+    animation: micPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+
+/* 保存完成按钮（绿色，与「保存并继续」区分） */
+.btn-success {
+    background: linear-gradient(135deg, #00b894, #55efc4);
+    box-shadow: 0 6px 16px rgba(0, 184, 148, 0.35);
+}
+
+.btn-success:hover { box-shadow: 0 9px 20px rgba(0, 184, 148, 0.45); }

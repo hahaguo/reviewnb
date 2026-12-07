@@ -116,6 +116,40 @@ jsc "#nameCancel"; sleep 0.2
 R=$(jsq "document.getElementById('nameModalOverlay').hidden")
 check "取消关闭名字弹窗" "true" "$R"
 
+echo "===== 12.7 录入效率：连续录入 / 记住科目 / 照片代替抄题 ====="
+jsc "button[data-view='add']"; sleep 0.3
+# 空表单（无题目无照片）应被拦截
+jsc "#formSubmit"; sleep 0.3
+R=$(jsq "JSON.parse(localStorage.getItem('mistakeMonsterData')).mistakes.length")
+check "空表单被拦截不新增" "3" "$R"
+# 填题目后「保存并继续」：留在本页、已入库、字段清空
+$B fill "#qInput" "连续录入第1题：3×4=?" >/dev/null 2>&1
+$B fill "#correctInput" "12" >/dev/null 2>&1
+jsc "#formSubmitAndNext"; sleep 0.5
+R=$(jsq "document.querySelector('.view.current').id + ',' + JSON.parse(localStorage.getItem('mistakeMonsterData')).mistakes.length + ',' + document.getElementById('qInput').value + ',' + document.getElementById('correctInput').value")
+check "保存并继续：留在本页/入库/清空字段" "viewAdd,4,," "$R"
+# 切换科目后「保存完成」：入库并记住科目
+jsc "#subjectPicker button[data-subject='英语']"
+$B fill "#qInput" "连续录入第2题" >/dev/null 2>&1
+$B fill "#correctInput" "答案2" >/dev/null 2>&1
+jsc "#formSubmit"; sleep 0.5
+R=$(jsq "JSON.parse(localStorage.getItem('mistakeMonsterData')).mistakes.length + ',' + JSON.parse(localStorage.getItem('mistakeMonsterData')).settings.lastSubject + ',' + document.querySelector('.view.current').id")
+check "保存完成入库并记住科目英语" "5,英语,viewList" "$R"
+# 再次进入录入页：科目带出 + 语音按钮可见性与浏览器支持一致
+jsc "button[data-view='add']"; sleep 0.3
+R=$(jsq "document.querySelector('#subjectPicker button.active').dataset.subject + ',' + document.querySelector('#reasonPicker button.active').dataset.reason + ',' + (document.querySelectorAll('.mic-btn:not([hidden])').length === ((window.SpeechRecognition||window.webkitSpeechRecognition) ? 3 : 0))")
+check "带出上次科目(英语)/错因，语音按钮按支持显示" "英语,粗心大意,true" "$R"
+# 照片代替抄题：仅照片 + 正确答案即可入库
+python3 -c "import base64; open('/tmp/test-q.png','wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))"
+$B upload "#photoInput" /tmp/test-q.png >/dev/null 2>&1
+sleep 0.8
+R=$(jsq "!document.getElementById('photoPreview').hidden")
+check "照片上传后显示预览" "true" "$R"
+$B fill "#correctInput" "看图作答" >/dev/null 2>&1
+jsc "#formSubmit"; sleep 0.5
+R=$(jsq "var d=JSON.parse(localStorage.getItem('mistakeMonsterData')); d.mistakes.length + ',' + (d.mistakes[0].photo ? 'HAS_PHOTO' : 'NO') + ',' + d.mistakes[0].subject")
+check "仅照片+答案成功入库（英语）" "6,HAS_PHOTO,英语" "$R"
+
 echo "===== 13. 连续打怪直到消灭（核心玩法） ====="
 jsc "button[data-view='home']"
 jsc "#reviewCta"; sleep 0.3

@@ -43,6 +43,7 @@ let listFilters = { subject: '全部', status: 'active', q: '' };
 let formState = { subject: '数学', reason: '粗心大意', photo: null };
 let editingId = null;
 let session = null;
+let entryCount = 0; // 本次连续录入已捕获的怪兽数
 
 // ---------- 小工具 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -135,6 +136,9 @@ function showView(name) {
     if (name === 'home') renderHome();
     if (name === 'list') renderList();
     if (name === 'stats') renderStats();
+
+    // 离开录入页时停止语音听写
+    if (name !== 'add') stopVoice();
 
     // 回到顶部
     window.scrollTo({ top: 0 });
@@ -299,7 +303,7 @@ function mistakeCardHTML(m) {
                 subjectBadgeHTML(m.subject) +
                 '<div class="m-hp">' + hpDotsHTML(m.correctCount, isMastered) + '</div>' +
             '</div>' +
-            '<div class="m-question" data-action="expand">' + escBr(m.question) + '</div>' +
+            '<div class="m-question" data-action="expand">' + escBr(m.question || '📷 看照片回答') + '</div>' +
             '<div class="m-meta" data-action="expand">' +
                 '<span>' + metaLine + '</span>' +
                 '<span>📅 ' + fmtAgo(m.createdAt) + '捕获</span>' +
@@ -372,19 +376,46 @@ function doRevive(m) {
 // ============================================================
 // 添加 / 编辑表单
 // ============================================================
+// 桌面端自动聚焦第一个输入框（移动端不自动弹键盘，避免遮挡）
+function focusFirstInput() {
+    if (window.innerWidth < 768) return;
+    setTimeout(() => { try { $('#qInput').focus(); } catch (e) { /* 忽略 */ } }, 120);
+}
+
 function resetForm() {
     editingId = null;
-    formState = { subject: '数学', reason: '粗心大意', photo: null };
+    entryCount = 0;
+    // 带出上次录入使用的科目和错因，减少重复点击
+    const lastSubject = store.data.settings.lastSubject;
+    const lastReason = store.data.settings.lastReason;
+    formState = {
+        subject: SUBJECT_META[lastSubject] ? lastSubject : '数学',
+        reason: REASON_META[lastReason] ? lastReason : '粗心大意',
+        photo: null
+    };
     $('#editId').value = '';
     $('#formTitle').textContent = '➕ 捕获一只错题怪兽';
     $('#formSub').textContent = '把错题记录下来，就是抓住了小怪兽！';
-    $('#formSubmit').textContent = '🎯 捕获怪兽！';
+    $('#formSubmit').textContent = '✅ 保存完成';
+    $('#formSubmitAndNext').hidden = false;
     $('#qInput').value = '';
     $('#wrongInput').value = '';
     $('#correctInput').value = '';
     $('#noteInput').value = '';
     syncPickerUI();
     updatePhotoPreview();
+    focusFirstInput();
+}
+
+// 连续录入：只清空题目内容，保留科目/错因，留在本页继续录下一题
+function softResetForm() {
+    $('#qInput').value = '';
+    $('#wrongInput').value = '';
+    $('#correctInput').value = '';
+    $('#noteInput').value = '';
+    formState.photo = null;
+    updatePhotoPreview();
+    focusFirstInput();
 }
 
 function startEdit(m) {
@@ -401,6 +432,7 @@ function startEdit(m) {
     $('#formTitle').textContent = '✏️ 修改怪兽档案';
     $('#formSub').textContent = '把这只怪兽的资料改得更清楚～';
     $('#formSubmit').textContent = '💾 保存修改';
+    $('#formSubmitAndNext').hidden = true; // 编辑模式不需要连续录入
     syncPickerUI();
     updatePhotoPreview();
     showView('add');
@@ -421,15 +453,16 @@ function shakeInput(el) {
     el.classList.add('error-shake');
 }
 
-function submitForm() {
+function submitForm(next = false) {
     const question = $('#qInput').value.trim();
     const correctAnswer = $('#correctInput').value.trim();
     const wrongAnswer = $('#wrongInput').value.trim();
     const note = $('#noteInput').value.trim();
 
-    if (!question) {
+    // 题目和照片至少有一个（拍照可代替抄题）
+    if (!question && !formState.photo) {
         shakeInput($('#qInput'));
-        showToast('📝 别忘了把题目写下来哦！');
+        showToast('📝 抄下题目，或者先拍张照片！');
         $('#qInput').focus();
         return;
     }
@@ -450,21 +483,38 @@ function submitForm() {
         photo: formState.photo
     };
 
+    // 编辑模式：保存后回到错题册
     if (editingId) {
         store.update(editingId, payload);
         showToast('💾 修改保存啦！');
-    } else {
-        store.add(payload);
-        sound.playPop();
-        showToast('🎉 怪兽捕获成功！它现在归你管啦');
-        const newly = checkAchievements(store);
-        newly.forEach(showAchToast);
-        if (newly.length > 0) sound.playAchievement();
+        resetForm();
+        showView('list');
+        return;
     }
 
-    resetForm();
-    showView('list');
+    // 记住本次科目/错因，下次录入自动带出
+    store.data.settings.lastSubject = formState.subject;
+    store.data.settings.lastReason = formState.reason;
+
+    store.add(payload);
+    entryCount++;
+    sound.playPop();
+    const newly = checkAchievements(store);
+    newly.forEach(showAchToast);
+    if (newly.length > 0) sound.playAchievement();
     renderHeader();
+
+    if (next) {
+        // 连续录入：清空内容、保留科目/错因，留在本页
+        softResetForm();
+        showToast('🎉 第 ' + entryCount + ' 只怪兽捕获成功！继续录下一题～');
+    } else {
+        showToast(entryCount > 1
+            ? '🎉 本次共捕获 ' + entryCount + ' 只怪兽！'
+            : '🎉 怪兽捕获成功！它现在归你管啦');
+        resetForm();
+        showView('list');
+    }
 }
 
 // ---------- 照片处理 ----------
@@ -528,6 +578,82 @@ function handlePhotoSelect(file) {
     }).catch(err => {
         showToast(err.message || '照片处理失败了');
     });
+}
+
+// ============================================================
+// 语音输入（Web Speech API）
+// 浏览器不支持时按钮自动隐藏；识别结果追加到对应输入框
+// 注意：部分浏览器要求 https 或 localhost 环境才会授权麦克风
+// ============================================================
+const SpeechRecognitionCls = window.SpeechRecognition || window.webkitSpeechRecognition;
+let activeRec = null;
+let activeMicBtn = null;
+
+function setMicIdle() {
+    document.querySelectorAll('.mic-btn').forEach(b => {
+        b.classList.remove('recording');
+        b.textContent = '🎤 语音';
+    });
+}
+
+function stopVoice() {
+    if (!activeRec) return;
+    try { activeRec.stop(); } catch (e) { /* 忽略 */ }
+    setMicIdle();
+    activeRec = null;
+    activeMicBtn = null;
+}
+
+function toggleVoice(btn, targetId) {
+    // 正在录音时再点一次 = 停止
+    if (activeRec) {
+        const wasSelf = (btn === activeMicBtn);
+        stopVoice();
+        if (wasSelf) return;
+    }
+    if (!SpeechRecognitionCls) {
+        showToast('当前浏览器不支持语音输入');
+        return;
+    }
+
+    const el = document.getElementById(targetId);
+    const rec = new SpeechRecognitionCls();
+    rec.lang = 'zh-CN';
+    rec.continuous = true;
+    rec.interimResults = false;
+
+    // 只追加本次新增的识别结果（resultIndex 起步，避免连续模式重复拼接）
+    rec.onresult = (e) => {
+        let text = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+            if (e.results[i].isFinal) text += e.results[i][0].transcript;
+        }
+        if (text) {
+            el.value = el.value ? el.value + text : text;
+            el.focus();
+        }
+    };
+    rec.onerror = (e) => {
+        const code = e.error || '';
+        showToast(code === 'not-allowed'
+            ? '🎤 麦克风权限被拒绝（需要 https 或 localhost 环境）'
+            : (code === 'no-speech' ? '🎤 没听到声音，再试一次？' : '🎤 语音识别失败：' + code));
+    };
+    rec.onend = () => {
+        setMicIdle();
+        if (activeRec === rec) { activeRec = null; activeMicBtn = null; }
+    };
+
+    try {
+        rec.start();
+        activeRec = rec;
+        activeMicBtn = btn;
+        btn.classList.add('recording');
+        btn.textContent = '⏹ 停止';
+        showToast('🎤 正在听…说完点「停止」');
+    } catch (err) {
+        showToast('🎤 语音启动失败');
+    }
 }
 
 // ============================================================
@@ -600,7 +726,7 @@ function renderReviewCard() {
     if (m.photo) {
         html += '<img class="rc-photo" data-action="photo" src="' + esc(m.photo) + '" alt="题目照片">';
     }
-    html += '<div class="rc-question">' + escBr(m.question) + '</div>';
+    html += '<div class="rc-question">' + escBr(m.question || '📷 看照片回答这道题') + '</div>';
     html += '<div class="rc-hint">💡 先在心里（或纸上）想一想，再翻看答案！</div>';
     html += '<button class="reveal-btn" data-action="reveal">👀 看答案</button>';
     html += '</div>';
@@ -1173,10 +1299,23 @@ function init() {
     });
     $('#formCancel').addEventListener('click', () => {
         sound.playClick();
+        stopVoice();
         resetForm();
         showView('list');
     });
-    $('#formSubmit').addEventListener('click', submitForm);
+    $('#formSubmit').addEventListener('click', () => submitForm(false));
+    $('#formSubmitAndNext').addEventListener('click', () => submitForm(true));
+
+    // ---- 语音输入按钮（不支持的环境保持隐藏） ----
+    if (SpeechRecognitionCls) {
+        document.querySelectorAll('.mic-btn').forEach(b => { b.hidden = false; });
+    }
+    $('.form-card').addEventListener('click', (e) => {
+        const mic = e.target.closest('.mic-btn');
+        if (!mic) return;
+        sound.playClick();
+        toggleVoice(mic, mic.dataset.target);
+    });
 
     // ---- 复习模式 ----
     $('#reviewBack').addEventListener('click', () => {

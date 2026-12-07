@@ -131,32 +131,41 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">题目 *</label>
-                        <textarea id="qInput" class="input-area" rows="3" maxlength="2000"
-                            placeholder="把题目抄下来，或者用自己的话简单描述一下～"></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">📷 拍照记录 <span class="label-optional">（可选）</span></label>
+                        <label class="form-label">📷 拍照记录 <span class="label-optional">（推荐，可代替抄题）</span></label>
                         <div class="photo-box" id="photoBox">
                             <img id="photoPreview" alt="题目照片预览" hidden>
                             <div class="photo-btns">
                                 <button type="button" class="photo-btn" id="photoBtn">📷 选择照片 / 拍照</button>
                                 <button type="button" class="photo-remove" id="photoRemove" hidden>🗑️ 删除照片</button>
                             </div>
-                            <p class="photo-hint">拍下错题原题，复习时看得更清楚（照片会自动压缩）</p>
+                            <p class="photo-hint">拍下错题原题就不用抄题啦，照片会自动压缩保存</p>
                         </div>
                         <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">我写错的答案 <span class="label-optional">（可选）</span></label>
+                        <div class="form-label-row">
+                            <label class="form-label">题目 <span class="label-optional">（有照片可不填）</span></label>
+                            <button type="button" class="mic-btn" data-target="qInput" hidden>🎤 语音</button>
+                        </div>
+                        <textarea id="qInput" class="input-area" rows="3" maxlength="2000"
+                            placeholder="抄下题目或用自己的话描述一下，也可以用语音说～"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label-row">
+                            <label class="form-label">我写错的答案 <span class="label-optional">（可选）</span></label>
+                            <button type="button" class="mic-btn" data-target="wrongInput" hidden>🎤 语音</button>
+                        </div>
                         <textarea id="wrongInput" class="input-area" rows="2" maxlength="1000"
                             placeholder="当时是怎么答错的？"></textarea>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">正确答案 *</label>
+                        <div class="form-label-row">
+                            <label class="form-label">正确答案 *</label>
+                            <button type="button" class="mic-btn" data-target="correctInput" hidden>🎤 语音</button>
+                        </div>
                         <textarea id="correctInput" class="input-area" rows="2" maxlength="1000"
                             placeholder="正确的答案是什么？"></textarea>
                     </div>
@@ -180,7 +189,8 @@
 
                     <div class="form-btns">
                         <button type="button" class="btn-cancel" id="formCancel">取消</button>
-                        <button type="button" class="btn-primary" id="formSubmit">🎯 捕获怪兽！</button>
+                        <button type="button" class="btn-primary" id="formSubmitAndNext">💾 保存并继续</button>
+                        <button type="button" class="btn-primary btn-success" id="formSubmit">✅ 保存完成</button>
                     </div>
                 </div>
             </section>
