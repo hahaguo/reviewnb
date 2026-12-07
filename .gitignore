@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# 测试构建产物
+test/_combined.js
+
+# UI 测试截图（本地证据，不进仓库）
+test/*.png
+
+# 工具缓存
+.gstack/

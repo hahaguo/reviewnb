@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#5b7cfa"/>
+            <stop offset="0.5" stop-color="#8e6fe8"/>
+            <stop offset="1" stop-color="#f093fb"/>
+        </linearGradient>
+    </defs>
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <!-- maskable：主体内容放在中央安全区内 -->
+    <text x="256" y="266" font-size="200" text-anchor="middle" dominant-baseline="middle">👾</text>
+    <text x="256" y="392" font-size="72" text-anchor="middle">⭐</text>
+</svg>

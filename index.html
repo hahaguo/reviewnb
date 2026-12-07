@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="错题小怪兽">
+    <meta name="description" content="墨墨的错题小怪兽 - 专为小学生设计的趣味错题本，把错题变成小怪兽，复习打怪变学霸">
+    <meta name="theme-color" content="#6c5ce7">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- 图标 -->
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="apple-touch-icon" href="icons/icon.svg">
+
+    <title>墨墨的错题小怪兽 - 小学生趣味错题本</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部信息栏 -->
+        <header class="header">
+            <button class="sound-toggle" id="soundToggle" title="音效开关">🔊</button>
+            <div class="user-greeting">
+                <span class="greeting-text">👧 墨墨的打怪之旅</span>
+            </div>
+            <div class="score-board">
+                <div class="score-item score-star" title="星星">
+                    <span class="icon">⭐</span>
+                    <span class="score-value" id="starCount">0</span>
+                </div>
+                <div class="score-item score-due" title="待复习的怪兽">
+                    <span class="icon">👾</span>
+                    <span class="score-value" id="dueCount">0</span>
+                </div>
+                <div class="score-item score-win" title="已消灭的怪兽">
+                    <span class="icon">🏆</span>
+                    <span class="score-value" id="defeatedCount">0</span>
+                </div>
+            </div>
+            <h1 class="game-title">✨ 错题小怪兽 ✨</h1>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main-area">
+
+            <!-- 首页 -->
+            <section id="viewHome" class="view current">
+                <div class="home-hero">
+                    <h2 class="home-greeting" id="homeGreeting">🌈 墨墨，欢迎回来！</h2>
+                    <p class="home-tip" id="homeTip">每消灭一只怪兽，你就变得更聪明一点！</p>
+                </div>
+
+                <div class="home-dashboard">
+                    <div class="dash-card">
+                        <span class="dash-num" id="dashTotal">0</span>
+                        <span class="dash-label">👾 怪兽总数</span>
+                    </div>
+                    <div class="dash-card">
+                        <span class="dash-num" id="dashActive">0</span>
+                        <span class="dash-label">⚔️ 挑战中</span>
+                    </div>
+                    <div class="dash-card">
+                        <span class="dash-num" id="dashMastered">0</span>
+                        <span class="dash-label">🌟 已消灭</span>
+                    </div>
+                </div>
+
+                <button class="review-cta" id="reviewCta">
+                    <span class="cta-icon">⚔️</span>
+                    <span class="cta-main">开始打怪兽</span>
+                    <span class="cta-sub" id="reviewCtaSub">今日待复习 0 只</span>
+                </button>
+
+                <div class="home-actions">
+                    <button class="secondary-cta" id="addCta">➕ 添加错题怪兽</button>
+                    <button class="secondary-cta secondary-ghost" id="freeCta">🎮 自由练习</button>
+                </div>
+
+                <div class="streak-banner" id="streakBanner">🔥 连续复习 0 天</div>
+            </section>
+
+            <!-- 错题册 -->
+            <section id="viewList" class="view" hidden>
+                <div class="list-controls">
+                    <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索题目关键词...">
+                    <div class="chip-row" id="subjectChips">
+                        <button class="chip active" data-subject="全部">全部</button>
+                        <button class="chip" data-subject="语文">📖 语文</button>
+                        <button class="chip" data-subject="数学">🔢 数学</button>
+                        <button class="chip" data-subject="英语">🔤 英语</button>
+                        <button class="chip" data-subject="科学">🔬 科学</button>
+                        <button class="chip" data-subject="其他">🎒 其他</button>
+                    </div>
+                    <div class="seg-row" id="statusSeg">
+                        <button class="seg-btn active" data-status="active">⚔️ 挑战中</button>
+                        <button class="seg-btn" data-status="mastered">🌟 已消灭</button>
+                        <button class="seg-btn" data-status="all">全部</button>
+                    </div>
+                </div>
+                <div id="mistakeList" class="mistake-list"></div>
+            </section>
+
+            <!-- 添加 / 编辑 -->
+            <section id="viewAdd" class="view" hidden>
+                <div class="form-card">
+                    <h2 class="form-title" id="formTitle">➕ 捕获一只错题怪兽</h2>
+                    <p class="form-sub" id="formSub">把错题记录下来，就是抓住了小怪兽！</p>
+                    <input type="hidden" id="editId" value="">
+
+                    <div class="form-group">
+                        <label class="form-label">科目 *</label>
+                        <div class="subject-picker" id="subjectPicker">
+                            <button type="button" data-subject="语文">📖 语文</button>
+                            <button type="button" data-subject="数学">🔢 数学</button>
+                            <button type="button" data-subject="英语">🔤 英语</button>
+                            <button type="button" data-subject="科学">🔬 科学</button>
+                            <button type="button" data-subject="其他">🎒 其他</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">题目 *</label>
+                        <textarea id="qInput" class="input-area" rows="3" maxlength="2000"
+                            placeholder="把题目抄下来，或者用自己的话简单描述一下～"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">📷 拍照记录 <span class="label-optional">（可选）</span></label>
+                        <div class="photo-box" id="photoBox">
+                            <img id="photoPreview" alt="题目照片预览" hidden>
+                            <div class="photo-btns">
+                                <button type="button" class="photo-btn" id="photoBtn">📷 选择照片 / 拍照</button>
+                                <button type="button" class="photo-remove" id="photoRemove" hidden>🗑️ 删除照片</button>
+                            </div>
+                            <p class="photo-hint">拍下错题原题，复习时看得更清楚（照片会自动压缩）</p>
+                        </div>
+                        <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">我写错的答案 <span class="label-optional">（可选）</span></label>
+                        <textarea id="wrongInput" class="input-area" rows="2" maxlength="1000"
+                            placeholder="当时是怎么答错的？"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">正确答案 *</label>
+                        <textarea id="correctInput" class="input-area" rows="2" maxlength="1000"
+                            placeholder="正确的答案是什么？"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">为什么错了？ <span class="label-optional">（可选）</span></label>
+                        <div class="reason-picker" id="reasonPicker">
+                            <button type="button" data-reason="粗心大意">😵 粗心大意</button>
+                            <button type="button" data-reason="概念不清">🤔 概念不清</button>
+                            <button type="button" data-reason="审题错误">👀 审题错误</button>
+                            <button type="button" data-reason="方法不会">🧗 方法不会</button>
+                            <button type="button" data-reason="其他">🎲 其他</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">我的小笔记 <span class="label-optional">（可选）</span></label>
+                        <textarea id="noteInput" class="input-area" rows="2" maxlength="500"
+                            placeholder="写下你的想法，比如下次要提醒自己什么～"></textarea>
+                    </div>
+
+                    <div class="form-btns">
+                        <button type="button" class="btn-cancel" id="formCancel">取消</button>
+                        <button type="button" class="btn-primary" id="formSubmit">🎯 捕获怪兽！</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 复习模式 -->
+            <section id="viewReview" class="view" hidden>
+                <div id="reviewPlay" class="review-play">
+                    <div class="review-header">
+                        <button class="back-btn" id="reviewBack">← 退出</button>
+                        <div class="review-progress-text" id="reviewProgressText">第 1 / 1 题</div>
+                        <div class="review-header-spacer"></div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="reviewProgressFill"></div>
+                    </div>
+                    <div id="reviewCardBox"></div>
+                </div>
+                <div id="reviewEnd" class="review-end" hidden></div>
+            </section>
+
+            <!-- 统计 -->
+            <section id="viewStats" class="view" hidden>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-num" id="statTotal">0</div><div class="stat-label">👾 怪兽总数</div></div>
+                    <div class="stat-card"><div class="stat-num" id="statActive">0</div><div class="stat-label">⚔️ 挑战中</div></div>
+                    <div class="stat-card"><div class="stat-num" id="statMastered">0</div><div class="stat-label">🌟 已消灭</div></div>
+                    <div class="stat-card"><div class="stat-num" id="statReviews">0</div><div class="stat-label">📝 复习次数</div></div>
+                    <div class="stat-card"><div class="stat-num" id="statAccuracy">0%</div><div class="stat-label">🎯 复习正确率</div></div>
+                    <div class="stat-card"><div class="stat-num" id="statStreak">0</div><div class="stat-label">🔥 连续天数</div></div>
+                </div>
+
+                <div class="chart-card">
+                    <h3 class="chart-title">📚 各科怪兽分布</h3>
+                    <div id="subjectChart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <h3 class="chart-title">🏷️ 错误原因分析</h3>
+                    <div id="reasonChart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <h3 class="chart-title">📅 最近 14 天复习记录</h3>
+                    <div id="activityChart" class="activity-chart"></div>
+                </div>
+
+                <div class="chart-card">
+                    <h3 class="chart-title">🏅 成就徽章</h3>
+                    <div id="achievementsGrid" class="achievements-grid"></div>
+                </div>
+
+                <div class="chart-card danger-zone">
+                    <h3 class="chart-title">⚙️ 数据管理</h3>
+                    <div class="data-btns">
+                        <button class="data-btn" id="exportBtn">📤 导出备份</button>
+                        <button class="data-btn" id="importBtn">📥 导入备份</button>
+                        <button class="data-btn btn-danger" id="clearBtn">🗑️ 清空数据</button>
+                    </div>
+                    <input type="file" id="importFile" accept="application/json,.json" hidden>
+                    <p class="data-hint">数据保存在本设备的浏览器中，建议定期导出备份哦。</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- 底部导航 -->
+        <nav class="tab-bar" id="tabBar">
+            <button class="tab-btn active" data-view="home"><span class="tab-icon">🏠</span><span class="tab-name">首页</span></button>
+            <button class="tab-btn" data-view="list"><span class="tab-icon">📖</span><span class="tab-name">错题册</span></button>
+            <button class="tab-btn" data-view="add"><span class="tab-icon">➕</span><span class="tab-name">添加</span></button>
+            <button class="tab-btn" data-view="stats"><span class="tab-icon">📊</span><span class="tab-name">统计</span></button>
+        </nav>
+    </div>
+
+    <!-- 全局提示 -->
+    <div class="toast" id="toast"></div>
+    <div class="ach-toast" id="achToast" hidden>
+        <span class="ach-icon" id="achToastIcon">🏅</span>
+        <div class="ach-text">
+            <div class="ach-title">获得新成就！</div>
+            <div class="ach-name" id="achToastName"></div>
+        </div>
+    </div>
+
+    <!-- 确认弹窗 -->
+    <div class="modal-overlay" id="modalOverlay" hidden>
+        <div class="modal">
+            <h3 class="modal-title" id="modalTitle"></h3>
+            <p class="modal-text" id="modalText"></p>
+            <div class="modal-btns">
+                <button class="btn-cancel" id="modalCancel">取消</button>
+                <button class="btn-danger" id="modalOk">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 照片查看大图 -->
+    <div class="photo-overlay" id="photoOverlay" hidden>
+        <img class="lightbox-img" id="lightboxImg" alt="题目照片">
+    </div>
+
+    <script src="js/sound.js"></script>
+    <script src="js/review.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

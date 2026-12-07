@@ -1,0 +1,25 @@
+{
+    "name": "墨墨的错题小怪兽",
+    "short_name": "错题怪兽",
+    "description": "专为小学生设计的趣味错题本：把错题变成小怪兽，用艾宾浩斯记忆曲线科学复习，打怪升级变学霸",
+    "start_url": "./index.html",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#8e6fe8",
+    "theme_color": "#6c5ce7",
+    "icons": [
+        {
+            "src": "./icons/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        },
+        {
+            "src": "./icons/icon-maskable.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "maskable"
+        }
+    ]
+}
