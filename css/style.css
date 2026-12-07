@@ -1322,3 +1322,88 @@ body::before {
 
 .rc-hp .hp-dot { font-size: 1.1em; }
 .rc-hp .hp-text { font-size: 0.85em; color: #95a5a6; }
+
+/* ============ 自定义名字（点击顶部问候语） ============ */
+.greeting-text {
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.greeting-text:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 16px rgba(162, 155, 254, 0.5);
+}
+
+.greeting-text:active { transform: scale(0.96); }
+
+.name-input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #e3d9ff;
+    border-radius: 14px;
+    font-size: 1.05em;
+    font-family: inherit;
+    text-align: center;
+    outline: none;
+    margin-bottom: 16px;
+    background: #fbfaff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.name-input:focus {
+    border-color: #a29bfe;
+    box-shadow: 0 0 0 4px rgba(162, 155, 254, 0.18);
+}
+
+/* ============ 首页自动保存提示 + 备份快捷入口 ============ */
+.autosave-bar {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, #eef9f4, #e3f7ee);
+    border: 1.5px solid #b7e8d4;
+    border-radius: 14px;
+    padding: 8px 14px;
+}
+
+.autosave-text {
+    font-size: 0.78em;
+    color: #1e7a5a;
+    font-weight: bold;
+    line-height: 1.5;
+}
+
+.autosave-actions { display: flex; gap: 6px; }
+
+.link-btn {
+    border: 1.5px solid #1e7a5a;
+    background: white;
+    color: #1e7a5a;
+    border-radius: 10px;
+    padding: 4px 12px;
+    font-size: 0.78em;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.link-btn:hover { background: #1e7a5a; color: white; transform: translateY(-1px); }
+.link-btn:active { transform: scale(0.95); }
+
+/* ============ 统计页缓存信息 ============ */
+.storage-info {
+    font-size: 0.8em;
+    color: #1e7a5a;
+    background: linear-gradient(135deg, #eef9f4, #e3f7ee);
+    border: 1.5px solid #b7e8d4;
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-top: 12px;
+    line-height: 1.6;
+    font-weight: bold;
+}

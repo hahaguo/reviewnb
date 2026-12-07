@@ -165,6 +165,40 @@ function renderHeader() {
         }
         prevScores[k] = item.val;
     });
+    updateNameUI();
+}
+
+// ============================================================
+// 自定义名字（点击顶部问候语设置）
+// ============================================================
+function getChildName() {
+    return (store.data.settings.childName || '').trim();
+}
+
+function updateNameUI() {
+    const name = getChildName();
+    $('#headerName').textContent = name ? ('👧 ' + name + '的打怪之旅') : '👧 我的打怪之旅';
+}
+
+function openNameModal() {
+    $('#nameInput').value = getChildName();
+    $('#nameModalOverlay').hidden = false;
+    setTimeout(() => $('#nameInput').focus(), 50);
+}
+
+function closeNameModal() {
+    $('#nameModalOverlay').hidden = true;
+}
+
+function saveChildName() {
+    const name = $('#nameInput').value.trim().slice(0, 12);
+    store.data.settings.childName = name;
+    store.save();
+    closeNameModal();
+    updateNameUI();
+    renderHome();
+    sound.playPop();
+    showToast(name ? ('🎉 好的，' + name + '！一起去打怪兽吧！') : '名字已清空，神秘小勇士出发！');
 }
 
 // ============================================================
@@ -177,7 +211,8 @@ function renderHome() {
     else if (h < 12) hello = '早上好';
     else if (h < 14) hello = '中午好';
     else if (h < 18) hello = '下午好';
-    $('#homeGreeting').textContent = '🌈 墨墨，' + hello + '！';
+    const name = getChildName();
+    $('#homeGreeting').textContent = name ? ('🌈 ' + name + '，' + hello + '！') : ('🌈 ' + hello + '！');
     $('#homeTip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
 
     const stats = store.getStats();
@@ -816,6 +851,16 @@ function renderStats() {
             '</div>'
         );
     }).join('');
+
+    // 本地缓存用量
+    let sizeKB = 0;
+    try {
+        sizeKB = Math.round(new Blob([store.exportJSON()]).size / 1024);
+    } catch (e) { /* 忽略 */ }
+    $('#storageInfo').textContent =
+        '💾 已自动缓存：' + stats.total + ' 只怪兽 · ' + stats.reviews + ' 条复习记录 · 约 ' +
+        (sizeKB < 1024 ? sizeKB + ' KB' : (sizeKB / 1024).toFixed(1) + ' MB') +
+        '（关闭浏览器也不会丢失）';
 }
 
 // ============================================================
@@ -1175,6 +1220,31 @@ function init() {
     $('#modalOverlay').addEventListener('click', (e) => {
         if (e.target === $('#modalOverlay')) closeModal(false);
     });
+
+    // ---- 名字设置 ----
+    $('#headerName').addEventListener('click', () => { sound.playClick(); openNameModal(); });
+    $('#nameOk').addEventListener('click', saveChildName);
+    $('#nameCancel').addEventListener('click', () => { sound.playClick(); closeNameModal(); });
+    $('#nameModalOverlay').addEventListener('click', (e) => {
+        if (e.target === $('#nameModalOverlay')) closeNameModal();
+    });
+    $('#nameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveChildName();
+    });
+
+    // ---- 首页备份/恢复快捷入口 ----
+    $('#homeExportBtn').addEventListener('click', exportData);
+    $('#homeImportBtn').addEventListener('click', () => $('#importFile').click());
+
+    // ---- 本地存储空间不足提醒（节流，避免刷屏） ----
+    let lastQuotaWarn = 0;
+    store.onSaveError = () => {
+        const now = Date.now();
+        if (now - lastQuotaWarn > 30000) {
+            lastQuotaWarn = now;
+            showToast('⚠️ 本地存储空间不足，进度可能没有保存！建议先导出备份，或删除带照片的旧错题', 4500);
+        }
+    };
 
     // ---- 照片大图 ----
     $('#photoOverlay').addEventListener('click', () => {

@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="错题小怪兽">
-    <meta name="description" content="墨墨的错题小怪兽 - 专为小学生设计的趣味错题本，把错题变成小怪兽，复习打怪变学霸">
+    <meta name="description" content="错题小怪兽 - 专为小学生设计的趣味错题本，把错题变成小怪兽，复习打怪变学霸">
     <meta name="theme-color" content="#6c5ce7">
 
     <!-- PWA Manifest -->
@@ -16,7 +16,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
     <link rel="apple-touch-icon" href="icons/icon.svg">
 
-    <title>墨墨的错题小怪兽 - 小学生趣味错题本</title>
+    <title>错题小怪兽 - 小学生趣味错题本</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -25,7 +25,7 @@
         <header class="header">
             <button class="sound-toggle" id="soundToggle" title="音效开关">🔊</button>
             <div class="user-greeting">
-                <span class="greeting-text">👧 墨墨的打怪之旅</span>
+                <span class="greeting-text" id="headerName" title="点击设置名字">👧 我的打怪之旅</span>
             </div>
             <div class="score-board">
                 <div class="score-item score-star" title="星星">
@@ -50,7 +50,7 @@
             <!-- 首页 -->
             <section id="viewHome" class="view current">
                 <div class="home-hero">
-                    <h2 class="home-greeting" id="homeGreeting">🌈 墨墨，欢迎回来！</h2>
+                    <h2 class="home-greeting" id="homeGreeting">🌈 欢迎回来！</h2>
                     <p class="home-tip" id="homeTip">每消灭一只怪兽，你就变得更聪明一点！</p>
                 </div>
 
@@ -81,6 +81,14 @@
                 </div>
 
                 <div class="streak-banner" id="streakBanner">🔥 连续复习 0 天</div>
+
+                <div class="autosave-bar">
+                    <span class="autosave-text">💾 学习进度已自动缓存在本设备浏览器</span>
+                    <span class="autosave-actions">
+                        <button class="link-btn" id="homeExportBtn" title="导出 JSON 备份文件">📤 备份</button>
+                        <button class="link-btn" id="homeImportBtn" title="从备份文件恢复数据">📥 恢复</button>
+                    </span>
+                </div>
             </section>
 
             <!-- 错题册 -->
@@ -232,7 +240,8 @@
                         <button class="data-btn btn-danger" id="clearBtn">🗑️ 清空数据</button>
                     </div>
                     <input type="file" id="importFile" accept="application/json,.json" hidden>
-                    <p class="data-hint">数据保存在本设备的浏览器中，建议定期导出备份哦。</p>
+                    <p class="storage-info" id="storageInfo">💾 已自动缓存：加载中...</p>
+                    <p class="data-hint">数据保存在本设备的浏览器中，换设备或清理浏览器前请先导出备份。</p>
                 </div>
             </section>
         </main>
@@ -264,6 +273,19 @@
             <div class="modal-btns">
                 <button class="btn-cancel" id="modalCancel">取消</button>
                 <button class="btn-danger" id="modalOk">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 名字设置弹窗 -->
+    <div class="modal-overlay" id="nameModalOverlay" hidden>
+        <div class="modal">
+            <h3 class="modal-title">👤 你的名字</h3>
+            <p class="modal-text">填上名字，打怪之旅就会写上你的名字啦（可以不填）</p>
+            <input type="text" id="nameInput" class="name-input" maxlength="12" placeholder="比如：小明">
+            <div class="modal-btns">
+                <button class="btn-cancel" id="nameCancel">取消</button>
+                <button class="btn-primary" id="nameOk">保存</button>
             </div>
         </div>
     </div>

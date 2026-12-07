@@ -100,6 +100,22 @@ R=$(jsq "document.querySelectorAll('.m-card').length")
 check "搜索'辨'过滤出 1 只" "1" "$R"
 $B fill "#searchInput" "" >/dev/null 2>&1
 
+echo "===== 12.5 自定义名字（替代硬编码名字） ====="
+jsc "button[data-view='home']"; sleep 0.2
+R=$(jsq "!!document.getElementById('homeExportBtn') + ',' + !!document.getElementById('homeImportBtn') + ',' + (document.querySelector('.autosave-bar') ? 'BAR' : 'NO')")
+check "首页有自动保存提示条和备份/恢复按钮" "true,true,BAR" "$R"
+jsc "#headerName"; sleep 0.3
+R=$(jsq "!document.getElementById('nameModalOverlay').hidden")
+check "点击问候语打开名字弹窗" "true" "$R"
+$B fill "#nameInput" "小明" >/dev/null 2>&1
+jsc "#nameOk"; sleep 0.4
+R=$(jsq "document.getElementById('headerName').textContent === '👧 小明的打怪之旅' && document.getElementById('homeGreeting').textContent.indexOf('🌈 小明，') === 0 && JSON.parse(localStorage.getItem('mistakeMonsterData')).settings.childName === '小明'")
+check "保存名字后问候语与持久化生效" "true" "$R"
+jsc "#headerName"; sleep 0.3
+jsc "#nameCancel"; sleep 0.2
+R=$(jsq "document.getElementById('nameModalOverlay').hidden")
+check "取消关闭名字弹窗" "true" "$R"
+
 echo "===== 13. 连续打怪直到消灭（核心玩法） ====="
 jsc "button[data-view='home']"
 jsc "#reviewCta"; sleep 0.3

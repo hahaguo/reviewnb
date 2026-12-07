@@ -10,6 +10,7 @@ const MONSTER_EMOJIS = ['👾', '🦖', '🦕', '🐙', '🦂', '🕷️', '🦇
 
 class MistakeStore {
     constructor() {
+        this.onSaveError = null; // 由 app 层注入：localStorage 写入失败时提醒用户
         this.data = this.load();
     }
 
@@ -52,6 +53,9 @@ class MistakeStore {
             return true;
         } catch (e) {
             console.warn('数据保存失败（可能存储空间已满）', e);
+            if (typeof this.onSaveError === 'function') {
+                try { this.onSaveError(e); } catch (ignored) { /* 回调失败不影响主流程 */ }
+            }
             return false;
         }
     }

@@ -1,7 +1,7 @@
 // ============================================================
 // Service Worker - 离线缓存
 // ============================================================
-const CACHE_NAME = 'mistake-monsters-v1';
+const CACHE_NAME = 'mistake-monsters-v2';
 const ASSETS = [
     './',
     './index.html',
